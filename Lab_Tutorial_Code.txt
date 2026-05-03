@@ -1,0 +1,129 @@
+#Replace my username with your username instead
+#Upload your downloaded zip file to your Hadoop server
+
+scp US_Accidents_March23.csv.zip ahuert102@129.146.237.12:/home/ahuert102
+
+#Unzip your zipped file
+
+unzip US_Accidents_March23.csv.zip
+
+#Make directory
+
+hdfs dfs -mkdir -p /user/ahuert102/US_Car_Accidents
+
+#Put file into the directory
+
+hdfs dfs -put US_Accidents_March23.csv /user/ahuert102/US_Car_Accidents/
+
+#Create external table within beeline
+
+DROP TABLE IF EXISTS us_accidents;
+CREATE EXTERNAL TABLE us_accidents (
+  id STRING,
+  source STRING,
+  severity INT,
+  start_time STRING,
+  end_time STRING,
+  start_lat DOUBLE,
+  start_lng DOUBLE,
+  end_lat DOUBLE,
+  end_lng DOUBLE,
+  distance DOUBLE,
+  description STRING,
+  street STRING,
+  city STRING,
+  county STRING,
+  state STRING,
+  zipcode STRING,
+  country STRING,
+  timezone STRING,
+  airport_code STRING,
+  weather_timestamp STRING,
+  temperature DOUBLE,
+  wind_chill DOUBLE,
+  humidity DOUBLE,
+  pressure DOUBLE,
+  visibility DOUBLE,
+  wind_direction STRING,
+  wind_speed DOUBLE,
+  precipitation DOUBLE,
+  weather_condition STRING,
+  amenity BOOLEAN,
+  bump BOOLEAN,
+  crossing BOOLEAN,
+  give_way BOOLEAN,
+  junction BOOLEAN,
+  no_exit BOOLEAN,
+  railway BOOLEAN,
+  roundabout BOOLEAN,
+  station BOOLEAN,
+  stop BOOLEAN,
+  traffic_calming BOOLEAN,
+  traffic_signal BOOLEAN,
+  turning_loop BOOLEAN,
+  sunrise_sunset STRING,
+  civil_twilight STRING,
+  nautical_twilight STRING,
+  astronomical_twilight STRING
+)
+ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.OpenCSVSerde'
+WITH SERDEPROPERTIES (
+  "separatorChar" = ",",
+  "quoteChar" = "\""
+)
+STORED AS TEXTFILE
+LOCATION '/user/ahuert102/US_Car_Accidents'
+TBLPROPERTIES ("skip.header.line.count"="1");
+
+#Select Data with a limit of 5 records
+
+SELECT * FROM us_accidents LIMIT 5;
+SELECT COUNT(*) FROM us_accidents;
+
+#List all states and total number of accidents
+
+SELECT state, COUNT(*) AS total_accidents
+FROM us_accidents
+GROUP BY state
+ORDER BY total_accidents DESC;
+
+#List top 10 cities with the most accidents
+
+SELECT city, COUNT(*) AS total
+FROM us_accidents
+GROUP BY city
+ORDER BY total DESC
+LIMIT 10;
+
+#List accidents by weather conditions
+
+SELECT weather_condition, COUNT(*) AS total
+FROM us_accidents
+GROUP BY weather_condition
+ORDER BY total DESC
+LIMIT 10;
+
+#Record your output data for 3D Map
+
+!set outputformat csv2
+!record la_accidents.csv
+
+#Select only 5000 records from the county of Los Angeles, selects latitude and longitude and severity
+
+SELECT 
+  start_lat AS latitude,
+  start_lng AS longitude,
+  severity
+FROM us_accidents
+WHERE county LIKE 'Los Angeles%'
+  AND start_lat IS NOT NULL
+  AND start_lng IS NOT NULL
+LIMIT 5000;
+
+#Stop recording output
+
+!record
+
+#Download recorded output into your personal PC downloads directory
+
+scp ahuert102@129.146.237.12:/home/ahuert102/la_accidents.csv C:\Users\andre\Downloads\
